@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.pdb
+*.log
+*.zip
+*.exe
+publish/
+out/
+artifacts/
+Results/
+Thumbs.db
+Desktop.ini
