@@ -10,7 +10,7 @@ internal sealed class MotionWindow : Form
     readonly Palette colors = Palette.Current();
     readonly Font normal = new("Segoe UI", 10.5f);
     readonly Font small = new("Segoe UI", 9f);
-    readonly Label hint;
+    readonly Label hint, scrollHint;
     internal ToggleRow Smoothing { get; }
     internal ToggleRow Startup { get; }
     internal RateReadout Readout { get; }
@@ -35,17 +35,18 @@ internal sealed class MotionWindow : Form
         Startup = new("Start with Windows", colors) {TabIndex = 1};
         Readout = new(colors);
         Slider = new(colors) {TabIndex = 2, Font = small};
-        hint = new Label {
-            ForeColor = colors.Soft, Font = small, TextAlign = ContentAlignment.MiddleCenter,
-            Text = "Includes generated movement. Actual rate varies."
+        Label Hint(string text) => new() {
+            ForeColor = colors.Soft, Font = small, TextAlign = ContentAlignment.MiddleCenter, Text = text
         };
+        hint = Hint("Includes generated movement. Actual rate varies.");
+        scrollHint = Hint("Smoothing pauses while you use the scroll wheel.");
         Compare = new Button {
             TabIndex = 3, Text = "Compare window dragging", AccessibleName = "Compare window dragging",
             FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = small,
             BackColor = colors.Hover, ForeColor = colors.Active
         };
         Compare.FlatAppearance.BorderColor = colors.Rule;
-        Controls.AddRange([Smoothing, Startup, Readout, Slider, hint, Compare]);
+        Controls.AddRange([Smoothing, Startup, Readout, Slider, hint, scrollHint, Compare]);
         Slider.Preview += Readout.SetValue;
         Readout.SetValue(Slider.Rate);
         Arrange();
@@ -56,13 +57,14 @@ internal sealed class MotionWindow : Form
     {
         int P(int n) => Draw.Px(this, n);
         SuspendLayout();
-        ClientSize = new(P(348), P(310));
+        ClientSize = new(P(348), P(328));
         int width = ClientSize.Width - 2 * P(10);
         Smoothing.Bounds = new(P(10), P(7), width, P(52));
         Startup.Bounds = new(P(10), P(62), width, P(52));
         Readout.Bounds = new(P(10), P(117), width, P(52));
         Slider.Bounds = new(P(10), P(168), width, P(56));
-        hint.Bounds = new(P(8), P(225), ClientSize.Width - P(16), P(24));
+        hint.Bounds = new(P(8), P(225), ClientSize.Width - P(16), P(19));
+        scrollHint.Bounds = new(P(8), P(248), ClientSize.Width - P(16), P(19));
         Compare.Bounds = new(P(22), ClientSize.Height - P(53), ClientSize.Width - P(44), P(36));
         ResumeLayout(false);
         if (Visible) EnsureVisible();

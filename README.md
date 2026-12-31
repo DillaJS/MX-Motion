@@ -2,7 +2,7 @@
 
 **Smoother cursor movement and window dragging on high-refresh Windows displays.**
 
-[Download the Windows x64 preview](https://github.com/DillaJS/MX-Motion/releases/download/v1.1.4/MX-Motion-1.1.4-win-x64.zip) · [Release notes and checksum](https://github.com/DillaJS/MX-Motion/releases/tag/v1.1.4) · [Build from source](#build-from-source) · [0BSD license](LICENSE)
+[Download the Windows x64 preview](https://github.com/DillaJS/MX-Motion/releases/download/v1.1.5/MX-Motion-1.1.5-win-x64.zip) · [Release notes and checksum](https://github.com/DillaJS/MX-Motion/releases/tag/v1.1.5) · [Build from source](#build-from-source) · [0BSD license](LICENSE)
 
 **AI disclosure** — MX Motion was built entirely with AI using **Astra 6.3**. I described the problem, tested the results on my desktop and gave feedback. Astra 6.3 wrote all the original code.
 
@@ -12,7 +12,7 @@ I switched from a G502 HERO to an MX Master 3S. I loved the new mouse, but on my
 
 ## Try it in seven seconds
 
-1. On a 64-bit Intel or AMD Windows PC, extract the [Windows ZIP](https://github.com/DillaJS/MX-Motion/releases/download/v1.1.4/MX-Motion-1.1.4-win-x64.zip) and open **MX Motion.exe**. The preview is unsigned and includes its .NET runtime. Smoothing starts when you open it.
+1. On a 64-bit Intel or AMD Windows PC, extract the [Windows ZIP](https://github.com/DillaJS/MX-Motion/releases/download/v1.1.5/MX-Motion-1.1.5-win-x64.zip) and open **MX Motion.exe**. The preview is unsigned and includes its .NET runtime. Smoothing starts when you open it.
 2. Click **Compare window dragging**. Grab the comparison window anywhere and move it left and right at a steady pace until it says to release.
 3. The first 3.5 seconds show ordinary movement. Smoothing kicks in for the second 3.5 seconds. Your previous settings resume afterward. Try dragging a regular window, too.
 
@@ -25,18 +25,19 @@ I switched from a G502 HERO to an MX Master 3S. I loved the new mouse, but on my
 MX Motion takes the distance Windows has already measured and spreads it across smaller steps. Those steps also move a window you’re dragging. Smoothing trades some response time for more even motion. Test how it feels when you change direction and when you let go.
 
 - **Target cursor rate** sets the pace for generated movement. Choose 250, 500, 750 or 1,000 Hz. A mouse that reports at 125 Hz still sends roughly 125 reports per second. Windows can combine updates, and slow moves can run out of whole pixels.
+- **Scrolling** pauses pointer smoothing so Windows handles movement directly while the wheel spins. Smoothing resumes automatically 160 ms after the last vertical or horizontal wheel tick. Your target rate stays the same.
 - **Window moves/s** counts observed position changes during active movement. **Median gap** gives the typical time between them. Neither measures monitor frames or physical polling. **CPU usage** is this app's average share of total CPU capacity in each half.
 - The app estimates the incoming pace and generally passes through faster input. It acts on the Windows pointer across devices. It doesn’t select a particular mouse, change DPI, flash firmware, install a driver or change Enhance pointer precision.
 
 ## Where it helps
 
-The original setup was an MX Master 3S over Logi Bolt on a 240 Hz Windows desktop, with a G502 HERO for comparison. Other mice and displays need real-world testing. If your mouse disconnects, freezes for seconds or only stutters when scrolling, troubleshoot that first.
+The original setup was an MX Master 3S over Logi Bolt on a 240 Hz Windows desktop, with a G502 HERO for comparison. Other mice and displays need real-world testing. If you see freezes or disconnections with MX Motion turned off, check the connection first.
 
 This preview is for ordinary desktop work. Smoothing can add delay, particularly during uneven input. Its effects vary across applications. Turn it off for games, drawing or precision work. Elevated apps, raw input, protected environments and some custom window frames may behave differently. Run with regular user permissions.
 
 ## What the app sees
 
-While enabled, a Windows mouse hook receives movement and button events. The app checks window and cursor state, then uses Windows input functions to emit **movement only**. No account, telemetry or network requests. The comparison runs in memory. The app saves a changed rate at `%LOCALAPPDATA%\MX Motion\rate.txt` and creates a per-user Startup shortcut only when requested. The packaged runtime can extract native files to a local cache.
+While enabled, a Windows mouse hook receives movement, wheel and button events. The app checks window and cursor state, then uses Windows input functions to emit **movement only**. No account, telemetry or network requests. The comparison runs in memory. The app saves a changed rate at `%LOCALAPPDATA%\MX Motion\rate.txt` and creates a per-user Startup shortcut only when requested. The packaged runtime can extract native files to a local cache.
 
 See [input handling](MXMotionApp/Pump.cs), [movement](MXMotionApp/Movement.cs), [drag timing](MXMotionApp/DragPace.cs) and [preferences](MXMotionApp/Preferences.cs).
 

@@ -6,6 +6,7 @@ internal static class Win
 {
     internal const int MouseMove=0x200, LDown=0x201,LUp=0x202,
         RDown=0x204,RUp=0x205,MDown=0x207,MUp=0x208,XDown=0x20B,XUp=0x20C;
+    internal const nuint MouseWheel=0x020A, MouseHWheel=0x020E;
     internal const int ExitLoop=0x8002,Refresh=0x8001,Hotkey=0x312,ExitSizeMove=0x232,
         EnterSizeMove=0x231,WindowPosChanged=0x47;
     // Let the receiving window skip superseded positions when it is busy.

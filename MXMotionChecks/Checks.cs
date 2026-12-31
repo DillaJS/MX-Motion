@@ -24,6 +24,7 @@ internal static class Checks
             CheckMotion();
             CheckRegularDrag();
             CheckDelivery();
+            CheckWheelRouting();
             CheckReportTiming();
             CheckScore();
             CheckPrefs();
@@ -136,6 +137,25 @@ internal static class Checks
         Require(!Pump.IsStale(0xfffffffau,6) && Pump.IsStale(0xffffff00u,12),"tick rollover");
         Console.WriteLine("PASS movepoint delivery, button release, backlog expiry and clock wraparound.");
     }
+    static void CheckWheelRouting()
+    {
+        // Use the Windows message IDs independently of the production constants.
+        Pump.WheelPause pause=default;
+        Require(!pause.Active(0),"unexpected pause on startup");
+        Require(pause.Observe(0x020A,1000) && pause.Active(1000),"vertical wheel");
+        for(int i=1;i<=60;i++)
+        {
+            double now=1000+i*15;
+            Require(pause.Active(now),"smoothing restarted during a spin");
+            Require(pause.Observe(0x020A,now),"missed repeated wheel events");
+        }
+        Require(pause.Observe(0x020E,2000) && pause.Active(2061),"horizontal wheel extension");
+        foreach (nuint message in new nuint[]{0x200,0x201,0x202,0x204,0x205,0x207,0x208,0x20B,0x20C})
+            Require(!pause.Observe(message,2150), "move or button skipped");
+        Require(pause.Active(2159.99) && !pause.Active(2160),"wheel pause duration");
+        Console.WriteLine("PASS wheel burst, both axes, button routing, automatic resume after 160 ms.");
+    }
+
     static void CheckReportTiming()
     {
         var t = new ReportTiming();
@@ -298,6 +318,15 @@ internal static class Checks
                 Require(main.Slider.Visible && main.Readout.Visible && main.Slider.CanSelect,
                     "permanent, keyboard-accessible slider");
                 Require(main.Controls.OfType<Button>().Count()==1, "no dropdown button");
+                var rateHint=main.Controls.OfType<Label>().Single(label=>label.Text.Contains("generated movement"));
+                var scrollHint=main.Controls.OfType<Label>().Single(label=>label.Text.Contains("scroll wheel"));
+                Require(scrollHint.Top>rateHint.Bottom, "space between hints");
+                foreach(var hint in new[]{rateHint,scrollHint})
+                {
+                    var size=hint.GetPreferredSize(Size.Empty);
+                    Require(hint.Visible && size.Width<=hint.Width && size.Height<=hint.Height &&
+                        hint.Top>=main.Slider.Bottom && hint.Bottom<main.Compare.Top, "hint fits");
+                }
             }
             using var b=new Bitmap(f.Width,f.Height);
             f.DrawToBitmap(b,new Rectangle(0,0,f.Width,f.Height));

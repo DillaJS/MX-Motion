@@ -40,6 +40,7 @@ internal sealed class Pump : IDisposable
     public bool Requested => desired?.Desktop==true;
     public string? Fault => fault;
     public event Action? Changed;
+    WheelPause wheel;
     readonly Cadence cadence = new();
     readonly ReportTiming reports = new();
     readonly DragPace pace = new();
@@ -123,6 +124,7 @@ internal sealed class Pump : IDisposable
         haveHotkey=RegisterHotKey(0,34,0x4003,0x79); // Ctrl + Alt + F10
         if(!haveHotkey){Fail("Ctrl + Alt + F10 is in use. Motion is off.");return;}
         cadence.Configure(s.Rate);
+        wheel=default;
         reports.Configure(s.Rate);
         pace.Reset();
         nextFire=0;
@@ -247,14 +249,31 @@ internal sealed class Pump : IDisposable
     internal static bool IsStale(uint tick, int current) =>
         tick!=0 && unchecked(current - (int)tick)>48;
 
+    // Some wheel utilities issue their own input in bursts. Let Windows
+    // handle new motion directly until the last tick has gone quiet.
+    internal struct WheelPause
+    {
+        const double QuietMs=160;
+        double until;
+        public bool Observe(nuint message,double now)
+        {
+            if(message is not (MouseWheel or MouseHWheel))return false;
+            until=now+QuietMs;
+            return true;
+        }
+        public readonly bool Active(double now) => now<until;
+    }
+
     unsafe nint OnMouse(int code,nuint msg,nint ptr)
     {
         if(code<0 || ptr==0 || session is not Activation s || s!=desired)
             return CallNextHookEx(0,code,msg,ptr);
+        double now=Time.Now;
+        if(wheel.Observe(msg,now))
+            return CallNextHookEx(0,code,msg,ptr);
         try
         {
             ref var e=ref *(MouseMessage*)ptr;
-            double now=Time.Now;
             var m=(int)msg;
             if(m==MouseMove && (uint)e.Extra==(uint)token && (e.Flags&1)!=0)
             {
@@ -310,11 +329,23 @@ internal sealed class Pump : IDisposable
 
     bool Filter(Point pt,double now)
     {
+        // Allow a previously accepted move to finish. Pass subsequent
+        // positions straight through, without sampling the slower input
+        // cadence as the rate to use when smoothing resumes.
+        bool scrolling=wheel.Active(now);
+        if(scrolling && !movement.Moving)
+        {
+            previous=committed;
+            committed=pt;
+            lastPhysical=-9999;
+            fresh=false;
+            return false;
+        }
         if(ignoreButtons || !Allowed(now,GetForegroundWindow()))
         {Barrier(pt);return false;}
         var dt=now-lastPhysical;
         lastPhysical=now;
-        bool interpolate=reports.ShouldInterpolate(dt);
+        bool interpolate=!scrolling && reports.ShouldInterpolate(dt);
         int steps=0;
         if(interpolate && left && session?.Rate==1000 && DragPace.RealWindow(lastWindow))
             steps=pace.Plan(now,dt,reports.EstimateMs);
